@@ -1,0 +1,357 @@
+.noise {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  opacity: 0.07;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 0;
+}
+
+.wave {
+  pointer-events: none;
+  position: fixed;
+  right: -12%;
+  top: 8%;
+  width: min(70vw, 640px);
+  height: min(70vw, 640px);
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      transparent 0 14px,
+      rgba(255, 59, 92, 0.07) 14px 16px
+    );
+  mask-image: radial-gradient(circle, #000 30%, transparent 72%);
+  animation: pulse-wave 8s ease-in-out infinite;
+  z-index: 0;
+}
+
+.brand-hero {
+  margin: 0 0 0.85rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.7rem, 9.2vw, 7rem);
+  line-height: 0.92;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  max-width: 100%;
+}
+
+.hero {
+  min-height: min(100vh - 4.5rem, 36rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem 1.1rem 2.5rem;
+  max-width: 56rem;
+  animation: rise 560ms ease both;
+}
+
+.hero h1:not(.brand-hero) {
+  margin: 0 0 0.85rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 7vw, 4.6rem);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+.lede {
+  margin: 0;
+  max-width: 34rem;
+  font-size: clamp(0.95rem, 2.8vw, 1.05rem);
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.lede.narrow {
+  max-width: 28rem;
+  margin-bottom: 1.5rem;
+}
+
+.lede a {
+  color: var(--ink);
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  margin-top: 1.75rem;
+}
+
+#speakStatus a,
+#walletLine a,
+#addPulseChainStatus a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+#speakStatus a:hover,
+#walletLine a:hover,
+#addPulseChainStatus a:hover {
+  color: var(--ink);
+}
+
+.try {
+  padding: 1.25rem 1.1rem 3rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.try.talk {
+  max-width: 36rem;
+}
+
+.talk-card h1 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 5vw, 2.15rem);
+  letter-spacing: -0.04em;
+}
+
+.talk-card .eyebrow {
+  margin: 0 0 0.35rem;
+}
+
+.talk-cta {
+  margin-top: 1rem;
+}
+
+.no-msg-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.65rem 0 0;
+  font-size: 0.95rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.no-msg-row input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.talk-card textarea:disabled {
+  opacity: 0.45;
+}
+
+.thanks {
+  margin: 0.9rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.08rem;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+}
+
+.try-stage {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.split-fields {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.stage-speak {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.stage-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  padding: 1.1rem;
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  /* no `both` — don't leave transform on the card (breaks textarea typing on Windows) */
+  animation: rise 520ms ease-out;
+  min-width: 0;
+}
+
+.stage-card h2 {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 4vw, 1.45rem);
+  letter-spacing: -0.03em;
+}
+
+.stage-card:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.stage-card:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.stage-card:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.stage-card.is-done {
+  border-color: rgba(255, 59, 92, 0.35);
+}
+
+.overlay-modal-panel .modal-head {
+  margin-bottom: 0.35rem;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 7, 10, 0.72);
+}
+
+.modal-panel {
+  position: relative;
+  z-index: 1;
+  width: min(36rem, 100%);
+  max-height: min(92vh, 48rem);
+  overflow: auto;
+  padding: 1.15rem 1.2rem 1.25rem;
+  border: 1px solid var(--line);
+  background: #14161c;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  user-select: text;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.modal-close {
+  flex-shrink: 0;
+}
+
+.howto-modal-panel {
+  width: min(40rem, 100%);
+}
+
+.howto-body {
+  display: grid;
+  gap: 1.05rem;
+}
+
+.howto-step h3 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.howto-step p,
+.howto-step ol,
+.howto-step ul {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 0.92rem;
+}
+
+.howto-step ol,
+.howto-step ul {
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.howto-step code {
+  font-size: 0.82em;
+  word-break: break-all;
+}
+
+.howto-step strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.howto-place-list a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.howto-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.howto-step a.btn {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+}
+
+.howto-more {
+  margin-top: 0.7rem;
+}
+
+.howto-more summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.82rem;
+  list-style: none;
+}
+
+.howto-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.howto-more summary::after {
+  content: " ▾";
+  font-size: 0.7em;
+}
+
+.howto-more-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+}
+
+.howto-more-links a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

@@ -5,7 +5,7 @@
   "main": "app.js",
   "scripts": {
     "build:viem": "esbuild ./scripts/viem-entry.mjs --bundle --format=esm --outfile=vendor/viem-lite.js --platform=browser --target=es2022 --minify",
-    "test": "node --check app.js"
+    "test": "node --check app.js && node --check board.js && node --check speech.js && node --check js/api.js && node --check js/status.js && node --check js/escape.js && node --check js/donate.js && node --check js/wallet.js && node --check js/sendPayment.js"
   },
   "license": "MIT",
   "repository": {

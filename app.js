@@ -13,14 +13,12 @@ import {
   privateKeyToAccount,
 } from "./vendor/viem-lite.js";
 import { speakBrowser } from "./speech.js";
-
-function escapeHtml(s) {
-  return String(s)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+import { fillSelect } from "./js/escape.js";
+import { setStatusMessage } from "./js/status.js";
+import { api, apiOfflineMessage } from "./js/api.js";
+import { wireDonate } from "./js/donate.js";
+import { createWalletApi } from "./js/wallet.js";
+import { sendPayment as sendPaymentTx } from "./js/sendPayment.js";
 
 const PULSECHAIN = {
   id: 369,
@@ -37,69 +35,10 @@ const PULSECHAIN_ADD = {
   blockExplorerUrls: ["https://scan.pulsechain.com"],
 };
 
-const INTERNET_MONEY_URL = "https://internetmoney.io/";
 const NO_WALLET_MSG =
   "No wallet found. Get Internet Money, then come back.";
-
-/** Where callers can get onto PulseChain / pick up PLS. */
-const PULSECHAIN_PLACES = [
-  { label: "Bridge", href: "https://bridge.pulsechain.com/" },
-  { label: "PulseX", href: "https://app.pulsex.com/" },
-  { label: "ChangeNOW", href: "https://changenow.io/currencies/pulse" },
-  {
-    label: "Getting started",
-    href: "https://go.pulsechain.wiki/getting-started/getting-started",
-  },
-];
 const NEED_PULSECHAIN_MSG =
   "Need PulseChain / PLS? Pick a place below, then come back.";
-
-function appendLinkedPlaces(el, places) {
-  places.forEach((p, i) => {
-    if (i) el.append(document.createTextNode(" · "));
-    const a = document.createElement("a");
-    a.href = p.href;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.textContent = p.label;
-    el.append(a);
-  });
-}
-
-/** Status text; turns wallet / PulseChain help into real links. */
-function setStatusMessage(el, message) {
-  if (!el) return;
-  const msg = String(message ?? "");
-  if (/no wallet found/i.test(msg) && /internet money/i.test(msg)) {
-    el.replaceChildren();
-    el.append(document.createTextNode("No wallet found. Get "));
-    const a = document.createElement("a");
-    a.href = INTERNET_MONEY_URL;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.textContent = "Internet Money";
-    el.append(a);
-    el.append(document.createTextNode(", then come back."));
-    return;
-  }
-  if (
-    /need pulsechain/i.test(msg) ||
-    /need pls/i.test(msg) ||
-    /could not add pulsechain/i.test(msg) ||
-    /unrecognized chain|unknown chain|not added|4902/i.test(msg)
-  ) {
-    el.replaceChildren();
-    el.append(
-      document.createTextNode(
-        "Need PulseChain / PLS? ",
-      ),
-    );
-    appendLinkedPlaces(el, PULSECHAIN_PLACES);
-    el.append(document.createTextNode(" — then come back."));
-    return;
-  }
-  el.textContent = msg;
-}
 
 const ERC20_ABI = [
   {
@@ -172,54 +111,14 @@ function short(addr) {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
 }
 
-function apiBase() {
-  const q = new URLSearchParams(location.search).get("api");
-  if (q) return String(q).replace(/\/+$/, "");
-  const meta = document.querySelector('meta[name="pulsetext-api"]');
-  const fromMeta = meta?.getAttribute("content")?.trim();
-  if (fromMeta) return fromMeta.replace(/\/+$/, "");
-  if (typeof window.__PULSETEXT_API__ === "string" && window.__PULSETEXT_API__.trim()) {
-    return window.__PULSETEXT_API__.trim().replace(/\/+$/, "");
-  }
-  return "";
-}
-
-function looksLikeHtml(text) {
-  const t = String(text || "").trim().slice(0, 200).toLowerCase();
-  return t.startsWith("<!doctype") || t.startsWith("<html") || t.includes("<title>");
-}
-
-function apiOfflineMessage(detail) {
-  const base = apiBase();
-  if (!base) {
-    return "Tip API not set. Edit config.js — set __PULSETEXT_API__ to your VPS tip relay HTTPS origin.";
-  }
-  if (looksLikeHtml(detail) || /site not found|404/i.test(String(detail || ""))) {
-    return `Tip API unreachable at ${base}. Check the VPS relay is up, and Website origin allows this tip page.`;
-  }
-  const msg = String(detail || "offline").trim().replace(/\s+/g, " ");
-  return msg.length > 160 ? `${msg.slice(0, 157)}…` : msg;
-}
-
-async function api(path, init) {
-  const base = apiBase();
-  if (!base && /github\.io$/i.test(location.hostname)) {
-    throw new Error(
-      "Tip API not set. Edit config.js — set __PULSETEXT_API__ to your VPS tip relay HTTPS origin.",
-    );
-  }
-  const res = await fetch(`${base}${path}`, init);
-  const ct = res.headers.get("content-type") || "";
-  if (ct.includes("application/json")) {
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || res.statusText);
-    return json;
-  }
-  const bodyText = await res.text();
-  if (!res.ok || looksLikeHtml(bodyText)) {
-    throw new Error(apiOfflineMessage(bodyText || res.statusText));
-  }
-  return bodyText;
+function paintAssetOptions() {
+  fillSelect(
+    els.assetSelect,
+    state.assets.map((a) => ({
+      value: a.address,
+      label: `${a.symbol}${a.native ? " (native)" : ""}`,
+    })),
+  );
 }
 
 function paintWallet() {
@@ -307,12 +206,7 @@ async function boot() {
     els.connectBtn.textContent = "Demo wallet";
   }
 
-  els.assetSelect.innerHTML = state.assets
-    .map(
-      (a) =>
-        `<option value="${escapeHtml(a.address)}">${escapeHtml(a.symbol)}${a.native ? " (native)" : ""}</option>`,
-    )
-    .join("");
+  paintAssetOptions();
 
   updatePriceHint();
   paintAssetPrice();
@@ -406,107 +300,25 @@ function lineCommit(name, text) {
   return keccak256(stringToBytes(`pulsetext.line.v1\0${n}\0${t}`));
 }
 
-async function ensurePulseChain() {
-  const eth = window.ethereum;
-  if (!eth) throw new Error(NO_WALLET_MSG);
-  const chainId = await eth.request({ method: "eth_chainId" });
-  if (parseInt(chainId, 16) === 369) return;
-  try {
-    await eth.request({
-      method: "wallet_switchEthereumChain",
-      params: [{ chainId: PULSECHAIN_ADD.chainId }],
-    });
-  } catch (err) {
-    const missing =
-      err?.code === 4902 ||
-      /unrecognized|not added|unknown chain/i.test(String(err?.message || ""));
-    if (!missing) {
-      // User rejected switch, or wallet can't switch — point them at on-ramps.
-      const rejected =
-        err?.code === 4001 ||
-        /reject|denied|cancel/i.test(String(err?.message || ""));
-      throw new Error(
-        rejected
-          ? NEED_PULSECHAIN_MSG
-          : err?.message || NEED_PULSECHAIN_MSG,
-      );
-    }
-    try {
-      await eth.request({
-        method: "wallet_addEthereumChain",
-        params: [PULSECHAIN_ADD],
-      });
-    } catch (addErr) {
-      throw new Error(addErr?.message || NEED_PULSECHAIN_MSG);
-    }
-  }
-}
-
-async function addPulseChainFromHowto() {
-  const status = els.addPulseChainStatus;
-  setStatusMessage(status, "Check your wallet…");
-  try {
-    if (state.emulate && !window.ethereum) {
-      setStatusMessage(status, "Demo mode — PulseChain is already on");
-      return;
-    }
-    if (!window.ethereum) {
-      throw new Error(NO_WALLET_MSG);
-    }
-    try {
-      await window.ethereum.request({ method: "eth_requestAccounts" });
-    } catch {
-      /* some wallets allow add-chain without unlocking first */
-    }
-    await ensurePulseChain();
-    setStatusMessage(status, "PulseChain is in your wallet");
-  } catch (err) {
-    setStatusMessage(status, err?.message || NEED_PULSECHAIN_MSG);
-  }
-}
-
-async function connectDemo() {
-  const account = loadOrCreateDemoAccount();
-  state.account = account;
-  state.address = account.address;
-  state.walletClient = createWalletClient({
-    account,
-    chain: PULSECHAIN,
-    transport: http("https://rpc.pulsechain.com"),
-  });
-  await api("/v1/emulate/faucet", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ address: state.address }),
-  });
-  paintWallet();
-  markSent();
-}
-
-async function connectInjected() {
-  await ensurePulseChain();
-  const eth = window.ethereum;
-  const accounts = await eth.request({ method: "eth_requestAccounts" });
-  state.address = getAddress(accounts[0]);
-  state.walletClient = createWalletClient({
-    account: state.address,
-    chain: PULSECHAIN,
-    transport: custom(eth),
-  });
-  state.publicClient = createPublicClient({
-    chain: PULSECHAIN,
-    transport: custom(eth),
-  });
-  paintWallet();
-}
-
-async function connect() {
-  if (state.emulate) {
-    await connectDemo();
-  } else {
-    await connectInjected();
-  }
-}
+const { ensurePulseChain, addPulseChainFromHowto, connect } = createWalletApi({
+  PULSECHAIN,
+  PULSECHAIN_ADD,
+  NO_WALLET_MSG,
+  NEED_PULSECHAIN_MSG,
+  createWalletClient,
+  createPublicClient,
+  custom,
+  http,
+  getAddress,
+  loadOrCreateDemoAccount,
+  api,
+  setStatusMessage,
+  paintWallet,
+  markSent,
+  getState: () => state,
+  setState: (patch) => Object.assign(state, patch),
+  els,
+});
 
 function selectedAsset() {
   const address = els.assetSelect.value;
@@ -528,16 +340,13 @@ async function refreshAssets() {
   state.treasury = data.treasury || state.treasury;
   paintTreasury(data);
   const keep = els.assetSelect?.value;
-  if (els.assetSelect) {
-    els.assetSelect.innerHTML = state.assets
-      .map(
-        (a) =>
-          `<option value="${escapeHtml(a.address)}">${escapeHtml(a.symbol)}${a.native ? " (native)" : ""}</option>`,
-      )
-      .join("");
-    if (keep && state.assets.some((a) => a.address.toLowerCase() === keep.toLowerCase())) {
-      els.assetSelect.value = keep;
-    }
+  paintAssetOptions();
+  if (
+    keep &&
+    els.assetSelect &&
+    state.assets.some((a) => a.address.toLowerCase() === keep.toLowerCase())
+  ) {
+    els.assetSelect.value = keep;
   }
   updatePriceHint();
   return selectedAsset();
@@ -566,104 +375,19 @@ async function requestQuote(tipUsdMicros) {
 }
 
 async function sendPayment(quote, commit) {
-  const assetAddr = getAddress(quote.expectedAsset);
-  const amount = BigInt(quote.expectedAmountRaw);
-  if (amount <= 0n) throw new Error("Invalid tip quote");
-  if (!commit) throw new Error("Missing line commit");
-
-  if (state.emulate) {
-    els.speakStatus.textContent = "Sending payment…";
-    const paid = await api("/v1/emulate/deposit", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        fromAddress: state.address,
-        asset: assetAddr,
-        amountRaw: amount.toString(),
-        commit,
-      }),
-    });
-    return { txHash: paid.txHash, creditUsd: paid.creditUsd };
-  }
-
-  const treasury = getAddress(state.treasury);
-  els.speakStatus.textContent = "Confirm payment in wallet…";
-  let txHash;
-  if (assetAddr.toLowerCase() === NATIVE) {
-    txHash = await state.walletClient.sendTransaction({
-      to: treasury,
-      value: amount,
-      data: commit,
-      account: state.address,
-      chain: PULSECHAIN,
-    });
-  } else {
-    txHash = await state.walletClient.sendTransaction({
-      to: assetAddr,
-      data: concat([
-        encodeFunctionData({
-          abi: ERC20_ABI,
-          functionName: "transfer",
-          args: [treasury, amount],
-        }),
-        commit,
-      ]),
-      account: state.address,
-      chain: PULSECHAIN,
-    });
-  }
-  els.speakStatus.textContent = `Payment ${txHash.slice(0, 10)}… confirming`;
-  // Confirm on public Pulse RPC. Wallet RPCs often time out after a real success.
-  // Once we have a tx hash, never surface that as a hard failure — desk verifies on pull.
-  const confirmClient = createPublicClient({
-    chain: PULSECHAIN,
-    transport: http("https://rpc.pulsechain.com"),
+  return sendPaymentTx(quote, commit, {
+    state,
+    els,
+    api,
+    getAddress,
+    encodeFunctionData,
+    concat,
+    createPublicClient,
+    http,
+    PULSECHAIN,
+    NATIVE,
+    ERC20_ABI,
   });
-  let confirmed = false;
-  try {
-    const receipt = await confirmClient.waitForTransactionReceipt({
-      hash: txHash,
-      timeout: 120_000,
-      pollingInterval: 2_000,
-    });
-    if (receipt?.status === "reverted") {
-      throw new Error("Payment reverted on PulseChain");
-    }
-    confirmed = receipt?.status === "success";
-  } catch (err) {
-    if (/reverted/i.test(String(err?.message || err))) throw err;
-    for (let i = 0; i < 8 && !confirmed; i++) {
-      await new Promise((r) => setTimeout(r, 2000));
-      const late = await confirmClient
-        .getTransactionReceipt({ hash: txHash })
-        .catch(() => null);
-      if (late?.status === "reverted") {
-        throw new Error("Payment reverted on PulseChain");
-      }
-      if (late?.status === "success") confirmed = true;
-    }
-    if (!confirmed) {
-      els.speakStatus.textContent =
-        `Payment sent ${txHash.slice(0, 10)}… finishing with host`;
-    }
-  }
-  // Relay has no /v1/deposit — desk verifies after /v1/line pull. Ignore deposit errors.
-  try {
-    const paid = await api("/v1/deposit", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        txHash,
-        fromAddress: state.address,
-        asset: assetAddr,
-        amountRaw: amount.toString(),
-        logIndex: 0,
-      }),
-    });
-    return { txHash, creditUsd: paid.creditUsd, confirmed };
-  } catch {
-    return { txHash, creditUsd: null, confirmed };
-  }
 }
 
 async function deliverLine(txHash, spendId) {
@@ -880,59 +604,7 @@ els.depositAmount.addEventListener("input", updatePriceHint);
 els.assetSelect.addEventListener("change", updatePriceHint);
 syncNoMessage();
 
-const DONATE_FALLBACK = "0x64fB4919D9336a059cbD5F4428E319d0F232F64d";
-const DONATE_JSON_URL = "https://ihelpmaybe.github.io/donate.json";
-const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
-let donateAddr = DONATE_FALLBACK;
-
-function shortDonate(addr) {
-  return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
-}
-
-function applyDonate(addr) {
-  donateAddr = addr;
-  const el = document.querySelector(".site-donate-addr");
-  if (el) {
-    el.textContent = shortDonate(addr);
-    el.setAttribute("title", addr);
-  }
-}
-
-async function resolveDonate() {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 2500);
-  try {
-    const res = await fetch(DONATE_JSON_URL, {
-      signal: ctrl.signal,
-      cache: "no-store",
-    });
-    if (!res.ok) return DONATE_FALLBACK;
-    const data = await res.json();
-    const address = data?.pulse?.address || data?.address || "";
-    return ADDR_RE.test(address) ? address : DONATE_FALLBACK;
-  } catch {
-    return DONATE_FALLBACK;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-document.getElementById("btnCopyDonate")?.addEventListener("click", async () => {
-  const btn = document.getElementById("btnCopyDonate");
-  try {
-    await navigator.clipboard.writeText(donateAddr);
-    if (btn) {
-      btn.textContent = "Copied";
-      setTimeout(() => {
-        btn.textContent = "Copy";
-      }, 1600);
-    }
-  } catch {
-    /* ignore */
-  }
-});
-
-resolveDonate().then(applyDonate);
+wireDonate();
 
 boot().catch((e) => {
   if (els.walletLine) els.walletLine.textContent = apiOfflineMessage(e.message);
