@@ -20,7 +20,7 @@
   },
   "homepage": "https://github.com/ihelpmaybe/PulseTEXT-front#readme",
   "dependencies": {
-    "viem": "2.31.3"
+    "viem": "2.58.10"
   },
   "devDependencies": {
     "esbuild": "0.25.0"
