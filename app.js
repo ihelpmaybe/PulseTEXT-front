@@ -13,6 +13,14 @@ import {
 import { generatePrivateKey, privateKeyToAccount } from "https://esm.sh/viem@2.31.3/accounts";
 import { speakBrowser } from "./speech.js";
 
+function escapeHtml(s) {
+  return String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 const PULSECHAIN = {
   id: 369,
   name: "PulseChain",
@@ -290,7 +298,7 @@ async function boot() {
   els.assetSelect.innerHTML = state.assets
     .map(
       (a) =>
-        `<option value="${a.address}">${a.symbol}${a.native ? " (native)" : ""}</option>`,
+        `<option value="${escapeHtml(a.address)}">${escapeHtml(a.symbol)}${a.native ? " (native)" : ""}</option>`,
     )
     .join("");
 
@@ -513,7 +521,7 @@ async function refreshAssets() {
     els.assetSelect.innerHTML = state.assets
       .map(
         (a) =>
-          `<option value="${a.address}">${a.symbol}${a.native ? " (native)" : ""}</option>`,
+          `<option value="${escapeHtml(a.address)}">${escapeHtml(a.symbol)}${a.native ? " (native)" : ""}</option>`,
       )
       .join("");
     if (keep && state.assets.some((a) => a.address.toLowerCase() === keep.toLowerCase())) {

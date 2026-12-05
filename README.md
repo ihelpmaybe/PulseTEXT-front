@@ -1,6 +1,9 @@
 # PulseTEXT tip page (GitHub Pages)
-LIVE DEMO https://ihelpmaybe.github.io/PulseTEXT-front/
-Static tip UI only. No Ops desk. No wallets or secrets in this folder.
+
+Live tip face (hub): https://ihelpmaybe.github.io/pulsetext/  
+This repo: https://ihelpmaybe.github.io/PulseTEXT-front/ (enable Pages from `main` / root if needed)
+
+Static tip UI only. No Ops desk. No wallets or secrets in this folder. Not financial advice.
 
 ## Deploy
 
