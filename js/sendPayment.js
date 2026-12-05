@@ -13,6 +13,7 @@ export async function sendPayment(quote, commit, ctx) {
     PULSECHAIN,
     NATIVE,
     ERC20_ABI,
+    ensurePulseChain,
   } = ctx;
 
   const assetAddr = getAddress(quote.expectedAsset);
@@ -33,6 +34,11 @@ export async function sendPayment(quote, commit, ctx) {
       }),
     });
     return { txHash: paid.txHash, creditUsd: paid.creditUsd };
+  }
+
+  // Re-check immediately before send — wallet may have switched after connect.
+  if (typeof ensurePulseChain === "function") {
+    await ensurePulseChain();
   }
 
   const treasury = getAddress(state.treasury);

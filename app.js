@@ -16,7 +16,6 @@ import { speakBrowser } from "./speech.js";
 import { fillSelect } from "./js/escape.js";
 import { setStatusMessage } from "./js/status.js";
 import { api, apiOfflineMessage } from "./js/api.js";
-import { wireDonate } from "./js/donate.js";
 import { createWalletApi } from "./js/wallet.js";
 import { sendPayment as sendPaymentTx } from "./js/sendPayment.js";
 
@@ -387,6 +386,7 @@ async function sendPayment(quote, commit) {
     PULSECHAIN,
     NATIVE,
     ERC20_ABI,
+    ensurePulseChain,
   });
 }
 
@@ -435,7 +435,15 @@ async function sendToShow() {
   const commit = lineCommit(name, lineText());
   const paid = await sendPayment(quote, commit);
   if (!paid?.txHash) throw new Error("Payment did not return a tx");
-  const json = await deliverLine(paid.txHash, quote.spendId);
+  let json;
+  try {
+    json = await deliverLine(paid.txHash, quote.spendId);
+  } catch {
+    const shortTx = paid.txHash.slice(0, 10);
+    throw new Error(
+      `Tip paid (${shortTx}…) but the line did not reach the show. Hit Send again or give the host that tx.`,
+    );
+  }
   resetLineAfterSend();
   els.speakStatus.textContent = "";
   const usd =
@@ -455,6 +463,11 @@ async function sendToShow() {
   state.lastSentId = json.spendId;
   paintWallet();
   markSent();
+  try {
+    window.IHMB?.hit?.("pulsetext", "tip");
+  } catch {
+    /* visit pixel optional */
+  }
 }
 
 function formatUsdFromMicros(micros) {
@@ -568,20 +581,29 @@ els.revokeAllBtn?.addEventListener("click", () =>
     setRevokeStatus(e.message || "Revoke failed");
   }),
 );
-els.speakBtn.addEventListener("click", () =>
-  sendToShow().catch((e) => {
-    const msg = String(e?.message || e || "Send failed");
-    // Never leave callers thinking a timed-out receipt poll means the tip failed.
-    if (/timed out|timeout/i.test(msg)) {
-      setStatusMessage(
-        els.speakStatus,
-        "Confirmation is slow — if your wallet shows success, the tip was sent. Check the show / try refresh.",
-      );
-      return;
-    }
-    setStatusMessage(els.speakStatus, msg);
-  }),
-);
+let sendBusy = false;
+els.speakBtn.addEventListener("click", () => {
+  if (sendBusy) return;
+  sendBusy = true;
+  els.speakBtn.disabled = true;
+  sendToShow()
+    .catch((e) => {
+      const msg = String(e?.message || e || "Send failed");
+      // Never leave callers thinking a timed-out receipt poll means the tip failed.
+      if (/timed out|timeout/i.test(msg)) {
+        setStatusMessage(
+          els.speakStatus,
+          "Confirmation is slow — if your wallet shows success, the tip was sent. Check the show / try refresh.",
+        );
+        return;
+      }
+      setStatusMessage(els.speakStatus, msg);
+    })
+    .finally(() => {
+      sendBusy = false;
+      els.speakBtn.disabled = false;
+    });
+});
 els.testPlayBtn.addEventListener("click", () => {
   testPlay().catch((e) => {
     setStatusMessage(els.speakStatus, e.message);
@@ -603,8 +625,6 @@ els.noMessage?.addEventListener("change", () => {
 els.depositAmount.addEventListener("input", updatePriceHint);
 els.assetSelect.addEventListener("change", updatePriceHint);
 syncNoMessage();
-
-wireDonate();
 
 boot().catch((e) => {
   if (els.walletLine) els.walletLine.textContent = apiOfflineMessage(e.message);

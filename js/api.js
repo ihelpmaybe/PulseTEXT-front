@@ -1,13 +1,39 @@
-export function apiBase() {
-  const q = new URLSearchParams(location.search).get("api");
-  if (q) return String(q).replace(/\/+$/, "");
+/** Trusted tip-relay origins (config / meta). `?api=` only on local hosts. */
+function isLocalHost(hostname) {
+  return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "[::1]";
+}
+
+function stripSlash(url) {
+  return String(url || "").replace(/\/+$/, "");
+}
+
+export function configuredApiBase() {
   const meta = document.querySelector('meta[name="pulsetext-api"]');
   const fromMeta = meta?.getAttribute("content")?.trim();
-  if (fromMeta) return fromMeta.replace(/\/+$/, "");
+  if (fromMeta) return stripSlash(fromMeta);
   if (typeof window.__PULSETEXT_API__ === "string" && window.__PULSETEXT_API__.trim()) {
-    return window.__PULSETEXT_API__.trim().replace(/\/+$/, "");
+    return stripSlash(window.__PULSETEXT_API__);
   }
   return "";
+}
+
+export function apiBase() {
+  const q = new URLSearchParams(location.search).get("api");
+  if (q) {
+    // Public Pages must not honor attacker-controlled relays.
+    if (!isLocalHost(location.hostname)) {
+      return configuredApiBase();
+    }
+    return stripSlash(q);
+  }
+  // Local tip UI → local desk payer (:8788). config.js is for Pages / VPS.
+  if (isLocalHost(location.hostname)) {
+    const meta = document.querySelector('meta[name="pulsetext-api"]');
+    const fromMeta = meta?.getAttribute("content")?.trim();
+    if (fromMeta) return stripSlash(fromMeta);
+    return "http://127.0.0.1:8788";
+  }
+  return configuredApiBase();
 }
 
 export function looksLikeHtml(text) {

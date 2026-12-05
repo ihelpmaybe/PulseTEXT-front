@@ -117,6 +117,11 @@ export function createWalletApi({
   async function connect() {
     if (getState().emulate) await connectDemo();
     else await connectInjected();
+    try {
+      window.IHMB?.hit?.("pulsetext", "connect");
+    } catch {
+      /* visit pixel optional */
+    }
   }
 
   return { ensurePulseChain, addPulseChainFromHowto, connect };

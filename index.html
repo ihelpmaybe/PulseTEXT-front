@@ -9,7 +9,7 @@
     <style>html,body{background:#000;color:#e8e8e8;margin:0}</style>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'"
+      content="default-src 'none'; script-src 'self' https://ihelpmaybe.github.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://ihelpmaybe.github.io; font-src https://fonts.gstatic.com; img-src 'self' data: https://ihelpmaybe.github.io; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'"
     />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="./favicon.png" type="image/png" />
@@ -17,7 +17,20 @@
       name="description"
       content="PulseTEXT tip front — tip on PulseChain and send a spoken line. 0% fees in-app. Not financial advice."
     />
-    <link rel="canonical" href="https://ihelpmaybe.github.io/PulseTEXT-front/" />
+    <link rel="canonical" href="https://ihelpmaybe.github.io/pulsetext/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ihelpmaybe.github.io/pulsetext/" />
+    <meta property="og:title" content="PulseTEXT — PulseChain · ihelpmaybe" />
+    <meta
+      property="og:description"
+      content="Tip on PulseChain and send a spoken line. 0% fees in-app. Not financial advice."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="PulseTEXT — PulseChain · ihelpmaybe" />
+    <meta
+      name="twitter:description"
+      content="Tip on PulseChain and send a spoken line. 0% fees in-app. Not financial advice."
+    />
     <!-- Same origin: leave empty. Other host: set config.js or this meta after install. -->
     <!-- <meta name="pulsetext-api" content="" /> -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -92,7 +105,7 @@
             <span id="priceHint" class="meta"></span>
           </div>
           <p id="thanksLine" class="thanks" hidden></p>
-          <p id="speakStatus" class="mono small"></p>
+          <p id="speakStatus" class="mono small" role="status" aria-live="polite"></p>
           <p id="walletLine" class="mono small muted">Wallet connects when you send.</p>
         </article>
       </section>
@@ -100,12 +113,16 @@
 
     <footer>
       <span>Show wallet <code id="treasuryLine">—</code></span>
-      <div class="site-donate">
-        <span>Donate (PLS / PulseChain)</span>
-        <code class="site-donate-addr" title="0x64fB4919D9336a059cbD5F4428E319d0F232F64d">0x64fB…F64d</code>
-        <button type="button" class="ghost site-donate-copy" id="btnCopyDonate">Copy</button>
-      </div>
+      <div id="ihmb-footer"></div>
     </footer>
+    <link rel="stylesheet" href="https://ihelpmaybe.github.io/footer.css?v=5" />
+    <script src="https://ihelpmaybe.github.io/footer.js?v=5" defer></script>
+    <script src="https://ihelpmaybe.github.io/js/visits-config.js" defer></script>
+    <script
+      src="https://ihelpmaybe.github.io/js/visit-pixel.js"
+      data-site="pulsetext"
+      defer
+    ></script>
 
     <div id="howtoModal" class="modal" hidden>
       <div class="modal-backdrop" data-howto-dismiss></div>
@@ -212,3 +229,4 @@
     <script type="module" src="./app.js"></script>
   </body>
 </html>
+
