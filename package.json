@@ -1,0 +1,31 @@
+{
+  "name": "pulsetext-front",
+  "version": "1.0.0",
+  "description": "Live tip face (hub): https://ihelpmaybe.github.io/pulsetext/  \r This repo: https://ihelpmaybe.github.io/PulseTEXT-front/ (enable Pages from `main` / root if needed)",
+  "main": "app.js",
+  "scripts": {
+    "build:viem": "esbuild ./scripts/viem-entry.mjs --bundle --format=esm --outfile=vendor/viem-lite.js --platform=browser --target=es2022 --minify",
+    "test": "node --check app.js"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihelpmaybe/PulseTEXT-front.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/ihelpmaybe/PulseTEXT-front/issues"
+  },
+  "homepage": "https://github.com/ihelpmaybe/PulseTEXT-front#readme",
+  "dependencies": {
+    "viem": "2.31.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  },
+  "allowScripts": {
+    "esbuild@0.25.0": true
+  }
+}

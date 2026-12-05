@@ -5,6 +5,8 @@ This repo: https://ihelpmaybe.github.io/PulseTEXT-front/ (enable Pages from `mai
 
 Static tip UI only. No Ops desk. No wallets or secrets in this folder. Not financial advice.
 
+`vendor/viem-lite.js` is a pinned local bundle of `viem@2.31.3` (rebuild with `npm run build:viem`). Demo/emulate mode keeps keys in memory for the page session only — never `localStorage`.
+
 ## Deploy
 
 1. Upload **everything in this folder** to a public GitHub repo root (e.g. `PulseTEXT-front`).

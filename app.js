@@ -9,8 +9,9 @@ import {
   keccak256,
   stringToBytes,
   concat,
-} from "https://esm.sh/viem@2.31.3";
-import { generatePrivateKey, privateKeyToAccount } from "https://esm.sh/viem@2.31.3/accounts";
+  generatePrivateKey,
+  privateKeyToAccount,
+} from "./vendor/viem-lite.js";
 import { speakBrowser } from "./speech.js";
 
 function escapeHtml(s) {
@@ -134,7 +135,10 @@ const ERC20_ABI = [
 ];
 
 const NATIVE = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE".toLowerCase();
-const DEMO_KEY = "pulsetext.demo.pk";
+/** Legacy storage key — scrubbed; demo keys are never persisted. */
+const DEMO_KEY_LEGACY = "pulsetext.demo.pk";
+/** In-memory demo account only (page session). Not for real funds. */
+let demoAccountMemory = null;
 
 const els = {
   connectBtn: document.getElementById("connectBtn"),
@@ -272,13 +276,21 @@ function resetLineAfterSend() {
   syncNoMessage();
 }
 
-function loadOrCreateDemoAccount() {
-  let pk = localStorage.getItem(DEMO_KEY);
-  if (!pk) {
-    pk = generatePrivateKey();
-    localStorage.setItem(DEMO_KEY, pk);
+function scrubLegacyDemoKey() {
+  try {
+    localStorage.removeItem(DEMO_KEY_LEGACY);
+    sessionStorage.removeItem(DEMO_KEY_LEGACY);
+  } catch {
+    /* ignore quota / private mode */
   }
-  return privateKeyToAccount(pk);
+}
+
+function loadOrCreateDemoAccount() {
+  scrubLegacyDemoKey();
+  if (demoAccountMemory) return demoAccountMemory;
+  // Ephemeral only — never write private keys to localStorage/sessionStorage.
+  demoAccountMemory = privateKeyToAccount(generatePrivateKey());
+  return demoAccountMemory;
 }
 
 async function boot() {
@@ -310,9 +322,8 @@ async function boot() {
     refreshAssets().catch(() => {});
   }, 30_000);
 
-  if (state.emulate && localStorage.getItem(DEMO_KEY)) {
-    await connectDemo().catch(() => {});
-  }
+  scrubLegacyDemoKey();
+  // Emulate: user clicks Demo wallet — no auto-restore of a stored key.
 }
 
 const MAX_TIP_USD = 1_000_000;
